@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "start_date": "2016-02-01",
+  "last_processed_date": "2026-12-24",
+  "last_contribution_month": "2026-12",
+  "routes": {
+    "A": {
+      "cash": 32.32869999999457,
+      "positions": {
+        "0050": 34621
+      },
+      "contributed": 720000.0,
+      "status": "active"
+    },
+    "B": {
+      "cash": 438478.8456,
+      "positions": {
+        "2330": 36,
+        "0050": 651
+      },
+      "contributed": 150000.0,
+      "status": "active"
+    },
+    "B_risk_only": {
+      "cash": 209091.08729999996,
+      "positions": {
+        "0050": 474,
+        "2330": 17
+      },
+      "contributed": 150000.0,
+      "status": "active"
+    },
+    "B_bench": {
+      "cash": 5.064499999992449,
+      "positions": {
+        "0050": 7469
+      },
+      "contributed": 150000.0,
+      "status": "active"
+    }
+  },
+  "pending_orders": [],
+  "receivables": [
+    {
+      "route": "B",
+      "code": "2330",
+      "shares": 36,
+      "amount": 252.0,
+      "pay_date": "2027-01-09"
+    },
+    {
+      "route": "B_risk_only",
+      "code": "2330",
+      "shares": 17,
+      "amount": 119.0,
+      "pay_date": "2027-01-09"
+    }
+  ],
+  "code_versions": {
+    "stockagents": "756cc41d1216",
+    "sim1": "28a349103f0b"
+  }
+}

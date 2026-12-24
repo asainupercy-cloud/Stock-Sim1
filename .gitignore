@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 toolkits/
 *.tmp
+replay/*/decisions.jsonl
