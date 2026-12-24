@@ -185,3 +185,44 @@ def test_replay_refuses_existing_ledger(cfg, market_dir, tmp_path):
     assert cli.main(["--data", str(market_dir), "replay", "--start", "2025-03-03", "--out", str(out)]) == 0
     assert (out / "REPORT.md").exists()
     assert cli.main(["--data", str(market_dir), "replay", "--start", "2025-03-03", "--out", str(out)]) == 1
+
+
+def test_orders_skip_market_holiday(cfg, tmp_path):
+    """12/25 休市：資料沒有這天，12/24 收盤的掛單要在 12/28 開盤成交。"""
+    d, idx = flat_dir(tmp_path, days=6, start="2026-12-23")
+    for code in ("0050", "2330"):
+        p = d / "prices" / f"{code}.csv"
+        df = pd.read_csv(p)
+        df[df["date"] != "2026-12-25"].to_csv(p, index=False)
+    e = make(cfg, d, "2026-12-24")
+    e.run()
+    buys = {t["date"] for t in e.trades if t["side"] == "buy"}
+    assert buys == {"2026-12-28"}
+
+
+def test_waits_until_all_codes_have_data(cfg, tmp_path):
+    d, idx = flat_dir(tmp_path, days=5, start="2026-12-21")
+    p = d / "prices" / "2330.csv"
+    df = pd.read_csv(p)
+    df.iloc[:-1].to_csv(p, index=False)  # 2330 最後一天還沒到
+    e = make(cfg, d, "2026-12-21")
+    days = e.run()
+    assert days[-1] == idx[-2]
+
+
+def test_chips_and_revenue_recorded_without_lookahead(cfg, tmp_path):
+    d, idx = flat_dir(tmp_path, days=30, start="2026-12-01")
+    (d / "institutional").mkdir()
+    (d / "institutional" / "2330.csv").write_text(
+        f"date,foreign_net,trust_net,dealer_net,total_net,source\n{idx[3]:%Y-%m-%d},10,-2,1,9,twse\n")
+    (d / "revenue").mkdir()
+    (d / "revenue" / "2330.csv").write_text(
+        "month,revenue_k,revenue_last_year_k,yoy_pct,mom_pct,source\n"
+        "2026-10,100,,,,x\n2026-11,120,,,,x\n2026-12,130,,,,x\n")
+    e = make(cfg, d, "2026-12-01")
+    e.run()
+    recs = {r["date"]: r["codes"]["2330"]["observed_only"] for r in e.decisions if r["route"] == "B"}
+    assert recs[f"{idx[3]:%Y-%m-%d}"]["chips"]["total_net"] == 9
+    assert recs["2026-12-09"]["revenue"]["month"] == "2026-10"   # 11 月營收 12/10 才算公布
+    assert recs["2026-12-10"]["revenue"]["month"] == "2026-11"
+    assert all(v.get("revenue", {}).get("month") != "2026-12" for k, v in recs.items() if k < "2027-01-10")

@@ -83,6 +83,45 @@ class Market:
                 raise SimError(f"找不到 {path}")
             self.prices[c] = load_prices(path)
         self.divs = {c: load_dividends(dividends_path, c) for c in codes}
+        self.chips = {c: self._optional(Path(data_dir) / "institutional" / f"{c}.csv", "date") for c in codes}
+        self.revenue = {c: self._optional(Path(data_dir) / "revenue" / f"{c}.csv", "month") for c in codes}
+
+    @staticmethod
+    def _optional(path: Path, key: str) -> pd.DataFrame | None:
+        if not path.exists():
+            return None
+        df = pd.read_csv(path)
+        df[key] = pd.to_datetime(df[key])
+        return df.set_index(key).sort_index()
+
+    def chips_on(self, code: str, day: pd.Timestamp) -> dict | None:
+        """當天的三大法人買賣超（股數）；只記錄，不拿來下單。"""
+        df = self.chips.get(code)
+        if df is None or day not in df.index:
+            return None
+        row = df.loc[day]
+        return {k: int(row[k]) for k in ("foreign_net", "trust_net", "dealer_net", "total_net")
+                if pd.notna(row.get(k))}
+
+    def revenue_known(self, code: str, day: pd.Timestamp) -> dict | None:
+        """day 當天已經公布的最新月營收。月營收在次月 10 日前公布，保守以次月 10 日視為公布日。"""
+        df = self.revenue.get(code)
+        if df is None:
+            return None
+        published = df.index + pd.offsets.MonthBegin(1) + pd.Timedelta(days=9)
+        known = df[published <= day]
+        if known.empty:
+            return None
+        row = known.iloc[-1]
+        out = {"month": f"{known.index[-1]:%Y-%m}"}
+        for k in ("revenue_k", "yoy_pct", "mom_pct"):
+            if pd.notna(row.get(k)):
+                out[k] = float(row[k])
+        return out
+
+    def ready_until(self) -> pd.Timestamp:
+        """所有代號都有資料的最後一天；之後的日期等資料到齊再處理。"""
+        return min(df.index.max() for df in self.prices.values())
 
     def calendar(self) -> list[pd.Timestamp]:
         days = set()
@@ -312,6 +351,8 @@ class Engine:
                         self._order(day, name, code, "sell", f"目標 {tgt:.0%}，減碼", shares=n)
                         info["action"] = f"賣出 {n} 股"
             info.setdefault("action", "不動")
+            observed = {"chips": self.m.chips_on(code, day), "revenue": self.m.revenue_known(code, day)}
+            info["observed_only"] = {k: v for k, v in observed.items() if v}
             record["codes"][code] = info
         self.decisions.append(record)
 
@@ -335,8 +376,9 @@ class Engine:
     def run(self, until: pd.Timestamp | None = None) -> list[pd.Timestamp]:
         start = pd.Timestamp(self.state["start_date"])
         last = self.state["last_processed_date"]
+        ready = self.m.ready_until()
         days = [d for d in self.m.calendar() if d >= start and (last is None or d > pd.Timestamp(last))
-                and (until is None or d <= until)]
+                and d <= ready and (until is None or d <= until)]
         for d in days:
             self.step(d)
         if days:
