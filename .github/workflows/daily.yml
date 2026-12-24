@@ -1,0 +1,58 @@
+name: 每日更新模擬帳本
+
+on:
+  schedule:
+    # 台北時間週一到週五 19:00（UTC 11:00），在 Stock-Toolkits 17:30 抓完資料之後
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sim1-daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取得 Stock-Toolkits 的資料
+        uses: actions/checkout@v4
+        with:
+          repository: asainupercy-cloud/Stock-Toolkits
+          path: toolkits
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝
+        run: pip install -r requirements.txt
+
+      - name: 處理新的交易日
+        id: run
+        continue-on-error: true
+        run: python -m sim1 run --check-stale
+
+      - name: 產生月報
+        run: python -m sim1 report > /dev/null
+
+      - name: 存進 repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ledger reports
+          if git diff --cached --quiet; then
+            echo "沒有新的交易日"
+          else
+            git commit -m "更新模擬帳本 $(TZ=Asia/Taipei date +%F)"
+            git push
+          fi
+
+      - name: 資料過期或執行失敗就標成失敗
+        if: steps.run.outcome == 'failure'
+        run: exit 1

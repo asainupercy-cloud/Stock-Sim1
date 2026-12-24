@@ -1,0 +1,53 @@
+# 虛擬社會新鮮人的模擬帳本設定。改這個檔就能改規則；git 歷史會留下改了什麼。
+# 規則在正式帳開始前已凍結（見 README「驗證方式」）。改規則時請另開一本新帳。
+
+[persona]
+name = "小陳"
+description = "剛出社會的新鮮人，月薪約 3.5 萬，緊急預備金 6 萬另外存、不投資"
+
+[ledger]
+start_date = "2026-12-24"     # 正式帳從這天收盤開始；之前的資料只拿來算訊號
+data_dir = "toolkits/data"    # Stock-Toolkits 的 data 資料夾
+dividends = "config/dividends.csv"
+stale_business_days = 3       # 資料超過幾個平日沒更新就讓排程失敗
+
+[capital]
+pay_day = 6                   # 每月 6 日（遇休市則下一個交易日）入帳
+
+[costs]
+fee_rate = 0.001425
+discount = 0.6                # 手續費 6 折（偏保守）
+min_fee = 1                   # 零股最低手續費 1 元
+tax_stock = 0.003
+tax_etf = 0.001
+slippage = 0.002              # 零股滑價 0.2%
+
+# 長期路線：只買 0050，純定期定額，不看訊號，是操作型路線要打敗的基準
+[routes.A]
+kind = "dca"
+initial = 70000
+monthly = 5000
+symbols = { "0050" = 1.0 }
+min_order = 1000
+
+# 操作型路線：依 Stock-Brainstorming 的平權投票決定 0050、2330 的持股比例
+[routes.B]
+kind = "signal"
+initial = 20000
+monthly = 1000
+symbols = ["0050", "2330"]
+committee = "vote"
+band = 0.10                   # 目標與目前持股差超過 B 淨值 10% 才下單
+min_order = 1000              # 單筆少於 1000 元不下單
+warmup_days = 260             # 少於這麼多天的歷史就不出訊號、持有現金
+stop_drawdown = 0.30          # 淨值低於累計投入 70% 就停止操作，餘額轉入 A
+transfer_to = "A"
+
+# 對照組：把 B 的同一筆錢、同一時間，全部定期定額買 0050
+[routes.B_bench]
+kind = "dca"
+initial = 20000
+monthly = 1000
+symbols = { "0050" = 1.0 }
+min_order = 1000
+benchmark_for = "B"
