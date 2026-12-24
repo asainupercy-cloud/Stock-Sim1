@@ -25,7 +25,7 @@ def business_days_between(a: pd.Timestamp, b: pd.Timestamp) -> int:
 
 def open_market(cfg, data_dir):
     return Market(data_dir or cfg["ledger"]["data_dir"], all_codes(cfg),
-                  cfg["ledger"].get("dividends"))
+                  cfg["ledger"].get("dividends"), cfg["ledger"].get("dividend_pay_lag_days", 30))
 
 
 def cmd_run(args) -> int:

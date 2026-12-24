@@ -8,7 +8,8 @@ description = "剛出社會的新鮮人，月薪約 3.5 萬，緊急預備金 6 
 [ledger]
 start_date = "2026-12-24"     # 正式帳從這天收盤開始；之前的資料只拿來算訊號
 data_dir = "toolkits/data"    # Stock-Toolkits 的 data 資料夾
-dividends = "config/dividends.csv"
+dividends = "config/dividends.csv"   # 補充或覆蓋 Stock-Toolkits 的股利表，可留空
+dividend_pay_lag_days = 30           # 資料沒有發放日時，假設除息後 30 天入帳
 stale_business_days = 3       # 資料超過幾個平日沒更新就讓排程失敗
 
 [capital]

@@ -114,6 +114,24 @@ def test_pay_day_on_holiday_moves_to_next_trading_day(cfg, tmp_path):
     assert {t["date"] for t in e.trades if t["side"] == "contribution"} == {"2027-01-07"}
 
 
+def test_split_multiplies_holdings(cfg, tmp_path):
+    d, idx = flat_dir(tmp_path, days=10, start="2025-06-10", price=200.0)
+    p = d / "prices" / "0050.csv"
+    df = pd.read_csv(p)
+    df.loc[df["date"] >= f"{idx[6]:%Y-%m-%d}", ["open", "high", "low", "close"]] = 50.0
+    df.to_csv(p, index=False)
+    (d / "splits").mkdir()
+    (d / "splits" / "0050.csv").write_text(f"date,type,before_price,after_price,ratio,source\n{idx[6]:%Y-%m-%d},分割,200,50,4,t\n")
+    e = make(cfg, d, f"{idx[0]:%Y-%m-%d}")
+    e.run(until=idx[5])
+    before, nav_before = e.state["routes"]["A"]["positions"]["0050"], e.nav("A", idx[5])[0]
+    e.run(until=idx[6])
+    assert e.state["routes"]["A"]["positions"]["0050"] == before * 4
+    assert e.nav("A", idx[6])[0] == pytest.approx(nav_before)
+    hist = e.m.history("0050", idx[6])
+    assert hist["close"].nunique() == 1  # 還原後沒有假的 75% 下跌
+
+
 def test_dividend_entitlement_and_payment(cfg, tmp_path):
     d, idx = flat_dir(tmp_path)
     dv = tmp_path / "div.csv"

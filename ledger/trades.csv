@@ -1,4 +1,0 @@
-trade_id,date,route,code,side,shares,price,fee,tax,cash_flow,reason
-2026-12-24-A-CASH-initial,2026-12-24,A,CASH,initial,0,0.0,0.0,0.0,70000.0,起始資金
-2026-12-24-B-CASH-initial,2026-12-24,B,CASH,initial,0,0.0,0.0,0.0,20000.0,起始資金
-2026-12-24-B_bench-CASH-initial,2026-12-24,B_bench,CASH,initial,0,0.0,0.0,0.0,20000.0,起始資金

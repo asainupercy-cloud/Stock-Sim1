@@ -1,1 +1,0 @@
-{"date": "2026-12-24", "route": "B", "nav": 20000.0, "contributed": 20000.0, "versions": {"stockagents": "948d0e0a306a", "sim1": "c98ed2a5e699"}, "codes": {"0050": {"target": 0.0, "reason": "歷史資料只有 39 天，不足 260 天，持有現金", "action": "不動"}, "2330": {"target": 0.0, "reason": "歷史資料只有 39 天，不足 260 天，持有現金", "action": "不動"}}}

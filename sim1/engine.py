@@ -22,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 from stockagents.committees import decide
 from stockagents.costs import TwCosts
-from stockagents.toolkits import adjust, load_dividends, load_prices
+from stockagents.toolkits import adjust, load_dividends, load_prices, load_splits
 
 TRADE_FIELDS = ["trade_id", "date", "route", "code", "side", "shares", "price", "fee", "tax",
                 "cash_flow", "reason"]
@@ -75,14 +75,26 @@ def code_versions(root: Path) -> dict:
 
 
 class Market:
-    def __init__(self, data_dir: str | Path, codes: list[str], dividends_path: str | Path | None):
+    def __init__(self, data_dir: str | Path, codes: list[str], dividends_path: str | Path | None,
+                 pay_lag_days: int = 30):
         self.prices: dict[str, pd.DataFrame] = {}
         for c in codes:
             path = Path(data_dir) / "prices" / f"{c}.csv"
             if not path.exists():
                 raise SimError(f"找不到 {path}")
             self.prices[c] = load_prices(path)
-        self.divs = {c: load_dividends(dividends_path, c) for c in codes}
+        # 股利：Stock-Toolkits 的 data/dividends 為主，config 的表可補充或覆蓋（同一除息日以 config 為準）
+        self.divs = {}
+        for c in codes:
+            tk = load_dividends(Path(data_dir) / "dividends" / f"{c}.csv", c)
+            own = load_dividends(dividends_path, c)
+            both = pd.concat([tk, own]) if len(own) else tk
+            both = both.drop_duplicates("ex_date", keep="last").sort_values("ex_date")
+            # 沒有發放日的，假設除息後 pay_lag_days 天發放（0050、2330 通常約一個月）
+            no_pay = both["pay_date"].isna() | (both["pay_date"] == both["ex_date"])
+            both.loc[no_pay, "pay_date"] = both.loc[no_pay, "ex_date"] + pd.Timedelta(days=pay_lag_days)
+            self.divs[c] = both.reset_index(drop=True)
+        self.splits = {c: load_splits(Path(data_dir) / "splits" / f"{c}.csv") for c in codes}
         self.chips = {c: self._optional(Path(data_dir) / "institutional" / f"{c}.csv", "date") for c in codes}
         self.revenue = {c: self._optional(Path(data_dir) / "revenue" / f"{c}.csv", "month") for c in codes}
 
@@ -142,7 +154,13 @@ class Market:
         df = self.prices[code]
         df = df[df.index <= day]
         dv = self.divs[code]
-        return adjust(df, dv[dv["ex_date"] <= day]) if len(df) else df
+        sp = self.splits[code]
+        return adjust(df, dv[dv["ex_date"] <= day], sp[sp["date"] <= day]) if len(df) else df
+
+    def split_on(self, code: str, day: pd.Timestamp) -> float | None:
+        sp = self.splits[code]
+        hit = sp[sp["date"] == day]
+        return float(hit["ratio"].iloc[0]) if len(hit) else None
 
     def dividends_on(self, code: str, day: pd.Timestamp) -> list[dict]:
         dv = self.divs[code]
@@ -218,6 +236,24 @@ class Engine:
         if r["status"] == "stopped" and not r["positions"]:
             return self.cfg["routes"][name].get("transfer_to", name)
         return name
+
+    # ---------- 1b. 分割 ----------
+    def _splits(self, day):
+        """分割後第一個交易日：持股與未成交賣單的股數乘上倍數，成本不變。"""
+        for code in self.m.prices:
+            ratio = self.m.split_on(code, day)
+            if not ratio:
+                continue
+            for name, r in self.state["routes"].items():
+                old = r["positions"].get(code, 0)
+                if old:
+                    new = int(round(old * ratio))
+                    r["positions"][code] = new
+                    self._trade(day, name, code, "split", new - old, 0.0, 0.0, 0.0, 0.0,
+                                f"股票分割 1 拆 {ratio:g}，{old} 股變 {new} 股")
+            for o in self.state["pending_orders"]:
+                if o["code"] == code and o["side"] == "sell" and o.get("shares"):
+                    o["shares"] = int(round(o["shares"] * ratio))
 
     # ---------- 2. 成交 ----------
     def _execute(self, day):
@@ -366,6 +402,7 @@ class Engine:
 
     def step(self, day: pd.Timestamp) -> None:
         self._dividends(day)
+        self._splits(day)
         self._execute(day)
         self._contributions(day)
         for name, rcfg in self.cfg["routes"].items():
