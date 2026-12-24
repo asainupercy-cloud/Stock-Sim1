@@ -151,6 +151,14 @@ class Market:
         return float(past["close"].iloc[-1]) if len(past) else None
 
     def history(self, code: str, day: pd.Timestamp) -> pd.DataFrame:
+        # 只快取同一天的，讓兩條訊號路線共用；換日就清掉
+        if getattr(self, "_hist_day", None) != day:
+            self._hist_day, self._hist = day, {}
+        if code not in self._hist:
+            self._hist[code] = self._history(code, day)
+        return self._hist[code]
+
+    def _history(self, code: str, day: pd.Timestamp) -> pd.DataFrame:
         df = self.prices[code]
         df = df[df.index <= day]
         dv = self.divs[code]
