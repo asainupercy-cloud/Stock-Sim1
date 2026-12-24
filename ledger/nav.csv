@@ -1,0 +1,4 @@
+date,route,cash,holdings_value,nav,contributed,status
+2026-12-24,A,70000.0,0.0,70000.0,70000.0,active
+2026-12-24,B,20000.0,0.0,20000.0,20000.0,active
+2026-12-24,B_bench,20000.0,0.0,20000.0,20000.0,active
