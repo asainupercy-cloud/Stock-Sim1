@@ -181,8 +181,9 @@ def test_stop_drawdown_liquidates_and_transfers(tmp_path, monkeypatch):
     e.run()
     b = e.state["routes"]["B"]
     assert [t for t in e.trades if t["route"] == "B" and t["side"] == "buy"]
-    assert b["status"] == "stopped" and not b["positions"] and b["cash"] == 0
-    assert [t for t in e.trades if t["side"] == "transfer_in" and t["route"] == "A"]
+    assert b["status"] == "stopped" and not b["positions"] and b["cash"] > 0
+    stop_day = next(r["date"] for r in e.decisions if r["route"] == "B" and "event" in r)
+    assert all(t["date"] <= stop_day for t in e.trades if t["route"] == "B" and t["side"] == "buy")
 
 
 def test_cli_run_report_and_stale(cfg, market_dir, tmp_path, monkeypatch):

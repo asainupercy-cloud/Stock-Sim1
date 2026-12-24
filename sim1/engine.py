@@ -287,16 +287,7 @@ class Engine:
                 r["positions"][o["code"]] = r["positions"].get(o["code"], 0) + shares
                 self._trade(day, o["route"], o["code"], "buy", shares, px, fee, 0.0, -paid, o["reason"])
         self.state["pending_orders"] = keep
-        # 停止操作且已出清的路線，現金轉到指定路線
-        for name, rcfg in self.cfg["routes"].items():
-            r = self.state["routes"][name]
-            target = rcfg.get("transfer_to")
-            if r["status"] == "stopped" and not r["positions"] and target and r["cash"] > 0:
-                amount = r["cash"]
-                r["cash"] = 0.0
-                self.state["routes"][target]["cash"] += amount
-                self._trade(day, name, "CASH", "transfer_out", 0, 0.0, 0.0, 0.0, -amount, f"停止操作，轉入 {target}")
-                self._trade(day, target, "CASH", "transfer_in", 0, 0.0, 0.0, 0.0, amount, f"來自 {name}")
+        # 停止操作的路線出清後，剩下的現金留在原路線（方便和對照組比較）；之後每月的投入改到 transfer_to
 
     # ---------- 3. 入帳 ----------
     def _contributions(self, day):

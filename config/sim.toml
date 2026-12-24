@@ -41,10 +41,24 @@ committee = "vote"
 band = 0.10                   # 目標與目前持股差超過 B 淨值 10% 才下單
 min_order = 1000              # 單筆少於 1000 元不下單
 warmup_days = 260             # 少於這麼多天的歷史就不出訊號、持有現金
-stop_drawdown = 0.30          # 淨值低於累計投入 70% 就停止操作，餘額轉入 A
-transfer_to = "A"
+stop_drawdown = 0.30          # 淨值低於累計投入 70% 就停止操作並出清
+transfer_to = "A"             # 停止後每月的 1,000 元改投入 A；出清後的現金留在 B，方便和對照組比較
 
-# 對照組：把 B 的同一筆錢、同一時間，全部定期定額買 0050
+# 對照組一：同樣的錢、同樣的風控與成本，但不擇時（委員會永遠中立 50%）。
+# B 贏過它才代表「擇時」有用；這是 Stock-Brainstorming 回測的同曝險基準在帳本裡的版本。
+[routes.B_risk_only]
+kind = "signal"
+initial = 20000
+monthly = 1000
+symbols = ["0050", "2330"]
+committee = "risk_only"
+band = 0.10
+min_order = 1000
+warmup_days = 260
+stop_drawdown = 0.30
+benchmark_for = "B"
+
+# 對照組二：把 B 的同一筆錢、同一時間，全部定期定額買 0050
 [routes.B_bench]
 kind = "dca"
 initial = 20000

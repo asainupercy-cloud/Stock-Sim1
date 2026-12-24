@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 
 LABELS = {"A": "長期定期定額（0050）", "B": "操作型（Stock-Brainstorming 平權投票）",
-          "B_bench": "對照組：B 的錢全部定期定額 0050"}
+          "B_risk_only": "對照組一：不擇時、只有風控",
+          "B_bench": "對照組二：B 的錢全部定期定額 0050"}
 MIN_MONTHS = 24
 
 
@@ -59,10 +60,11 @@ def build(ledger_dir: str | Path, title: str = "模擬帳本月報") -> str:
         summary[route] = {"nav": end["nav"], "contributed": end["contributed"], "irr": irr}
         lines.append(f"| {LABELS.get(route, route)} | {end['contributed']:,.0f} | {end['nav']:,.0f} | "
                      f"{pnl:+,.0f} | {'—' if irr is None else f'{irr:+.1%}'} | {end['status']} |")
-    if "B" in summary and "B_bench" in summary:
-        b, bb = summary["B"], summary["B_bench"]
-        diff = b["nav"] - bb["nav"]
-        lines += ["", f"操作型路線比對照組多 {diff:+,.0f} 元。"]
+    if "B" in summary:
+        lines.append("")
+        for k, label in (("B_risk_only", "不擇時的對照組一（看擇時有沒有用）"), ("B_bench", "定期定額的對照組二（看整體值不值得）")):
+            if k in summary:
+                lines.append(f"- 操作型路線比{label}多 {summary['B']['nav'] - summary[k]['nav']:+,.0f} 元。")
         if months < MIN_MONTHS:
             lines.append(f"目前只有約 {months} 個月，至少 {MIN_MONTHS} 個月才下結論。")
     monthly = (nav.assign(month=nav["date"].dt.strftime("%Y-%m"))
