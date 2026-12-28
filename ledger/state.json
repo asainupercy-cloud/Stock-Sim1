@@ -1,93 +1,48 @@
 {
   "schema": 1,
   "start_date": "2026-12-24",
-  "last_processed_date": "2026-12-24",
+  "last_processed_date": "2026-12-28",
   "last_contribution_month": "2026-12",
   "routes": {
     "A": {
-      "cash": 70000.0,
-      "positions": {},
+      "cash": 25.448000000003958,
+      "positions": {
+        "0050": 784
+      },
       "contributed": 70000.0,
       "status": "active"
     },
     "B": {
-      "cash": 20000.0,
-      "positions": {},
+      "cash": 15842.705999999998,
+      "positions": {
+        "0050": 23,
+        "2330": 1
+      },
       "contributed": 20000.0,
       "status": "active"
     },
     "B_risk_only": {
-      "cash": 20000.0,
-      "positions": {},
+      "cash": 15753.527999999998,
+      "positions": {
+        "0050": 24,
+        "2330": 1
+      },
       "contributed": 20000.0,
       "status": "active"
     },
     "B_bench": {
-      "cash": 20000.0,
-      "positions": {},
+      "cash": 7.128000000000611,
+      "positions": {
+        "0050": 224
+      },
       "contributed": 20000.0,
       "status": "active"
     }
   },
-  "pending_orders": [
-    {
-      "route": "A",
-      "code": "0050",
-      "side": "buy",
-      "amount": 70000.0,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "定期定額"
-    },
-    {
-      "route": "B",
-      "code": "0050",
-      "side": "buy",
-      "amount": 2082.15,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "目標 10%，加碼"
-    },
-    {
-      "route": "B",
-      "code": "2330",
-      "side": "buy",
-      "amount": 2464.44,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "目標 12%，加碼"
-    },
-    {
-      "route": "B_risk_only",
-      "code": "0050",
-      "side": "buy",
-      "amount": 2169.23,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "目標 11%，加碼"
-    },
-    {
-      "route": "B_risk_only",
-      "code": "2330",
-      "side": "buy",
-      "amount": 2268.26,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "目標 11%，加碼"
-    },
-    {
-      "route": "B_bench",
-      "code": "0050",
-      "side": "buy",
-      "amount": 20000.0,
-      "shares": null,
-      "decided_on": "2026-12-24",
-      "reason": "定期定額"
-    }
-  ],
+  "pending_orders": [],
   "receivables": [],
   "code_versions": {
     "stockagents": "756cc41d1216",
-    "sim1": "d53c6e918149"
+    "sim1": "10fe2d13cd4f"
   }
 }
