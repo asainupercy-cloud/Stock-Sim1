@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "start_date": "2026-12-24",
-  "last_processed_date": "2026-12-30",
+  "last_processed_date": "2026-12-31",
   "last_contribution_month": "2026-12",
   "routes": {
     "A": {
@@ -43,6 +43,6 @@
   "receivables": [],
   "code_versions": {
     "stockagents": "756cc41d1216",
-    "sim1": "c5c319d78d82"
+    "sim1": "76332171fe33"
   }
 }
